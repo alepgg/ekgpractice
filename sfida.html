@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>EKG Practice</title>
+<link rel="stylesheet" href="style.css">
+<style>
+main { max-width: 440px; margin: 0 auto; text-align: center; } main img { border-radius: 22px; margin-top: 24px; } main h1 { margin-top: 18px; }
+.code { font: 700 30px/1.2 ui-monospace, "SF Mono", Menlo, monospace; background: var(--card); border-radius: 18px; padding: 22px 8px; margin: 26px 0 8px; letter-spacing: .02em; overflow-wrap: anywhere; }
+.button { display: block; box-sizing: border-box; width: 100%; min-height: 54px; padding: 14px 20px; border: 0; border-radius: 27px; font-family: inherit; font-size: 18px; font-weight: 600; line-height: 26px; margin-top: 12px; cursor: pointer; }
+.main { background: #0071e3; color: #fff; } .second { background: var(--card); color: var(--accent); } .plain { background: none; color: var(--accent); font-weight: 500; }
+main p { text-wrap: balance; } .note { color: var(--grey); font-size: 15px; margin-top: 22px; } [hidden] { display: none !important; }
+</style>
+<script>
+const T = {"en": {"title": "You've been challenged", "text": "The same EKG strips for both of you. No account needed.", "open": "Open in EKG Practice", "get": "Get the app", "how": "Don't have it yet? Get it from the App Store, then come back to this page and tap Open. Or type the code in the app, under I have a code.", "copy": "Copy the code", "copied": "Copied", "bad": "This link is incomplete: ask for the code again."}, "it": {"title": "Ti hanno sfidato", "text": "Le stesse strisce ECG per tutti e due. Nessun account.", "open": "Apri in EKG Practice", "get": "Scarica l'app", "how": "Non ce l'hai ancora? Scaricala dall'App Store, poi torna su questa pagina e tocca Apri. Oppure scrivi il codice nell'app, in Ho un codice.", "copy": "Copia il codice", "copied": "Copiato", "bad": "Questo link è incompleto: fatti ridare il codice."}, "de": {"title": "Du wurdest herausgefordert", "text": "Dieselben EKG-Streifen für euch beide. Kein Konto nötig.", "open": "In EKG Practice öffnen", "get": "App laden", "how": "Noch nicht installiert? Lade sie im App Store, komm dann auf diese Seite zurück und tippe auf Öffnen. Oder gib den Code in der App unter „Ich habe einen Code“ ein.", "copy": "Code kopieren", "copied": "Kopiert", "bad": "Dieser Link ist unvollständig: Lass dir den Code noch einmal geben."}, "fr": {"title": "On vous lance un défi", "text": "Les mêmes tracés ECG pour vous deux. Aucun compte.", "open": "Ouvrir dans EKG Practice", "get": "Télécharger l'app", "how": "Pas encore installée ? Téléchargez-la sur l'App Store, puis revenez sur cette page et touchez Ouvrir. Ou saisissez le code dans l'app, sous « J'ai un code ».", "copy": "Copier le code", "copied": "Copié", "bad": "Ce lien est incomplet : redemandez le code."}, "es": {"title": "Te han retado", "text": "Las mismas tiras de ECG para los dos. Sin cuenta.", "open": "Abrir en EKG Practice", "get": "Descargar la app", "how": "¿Aún no la tienes? Descárgala del App Store, vuelve a esta página y toca Abrir. O escribe el código en la app, en «Tengo un código».", "copy": "Copiar el código", "copied": "Copiado", "bad": "Este enlace está incompleto: pide otra vez el código."}, "ja": {"title": "挑戦状が届きました", "text": "二人とも同じ心電図波形に答えます。アカウントは不要です。", "open": "EKG Practice で開く", "get": "アプリを入手", "how": "まだお持ちでない場合は、App Store から入手したあと、このページに戻って「開く」をタップしてください。アプリの「コードを入力」から入力することもできます。", "copy": "コードをコピー", "copied": "コピーしました", "bad": "このリンクは不完全です。もう一度コードを聞いてください。"}}, app = '6851740339', store = 'https://apps.apple.com/app/id' + app;
+const letters = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+// Lo stesso controllo dell'app (CustomTest.swift): un link tagliato a metà si riconosce qui, non dopo.
+function valid(code) {
+  const d = [...code.replace(/-/g, '')].map(c => letters.indexOf(c));
+  if (d.length !== 12 || d.includes(-1) || (d[0] >> 3) !== 1) return false;
+  const times = (a, b) => { let out = 0; while (b) { if (b & 1) out ^= a; a <<= 1; b >>= 1; if (a & 32) a ^= 37; } return out; };
+  let weight = 2, sum = 9;
+  for (let i = 10; i >= 0; i--) { sum ^= times(d[i], weight); weight = times(weight, 2); }
+  return sum === d[11];
+}
+const raw = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1').replace(/U/g, 'V');
+const code = raw.length === 12 ? raw.match(/.{4}/g).join('-') : '', ok = valid(code);
+const link = 'ekgpractice://sfida/' + code;
+// Il banner di Safari: chi ha l'app la apre sulla sfida, chi non ce l'ha la trova.
+document.write('<meta name="apple-itunes-app" content="app-id=' + app + (ok ? ', app-argument=' + link : '') + '">');
+const lang = (navigator.languages || [navigator.language]).map(l => l.slice(0, 2)).find(l => T[l]) || 'en', t = T[lang];
+document.documentElement.lang = lang; document.title = 'EKG Practice: ' + t.title;
+addEventListener('DOMContentLoaded', () => {
+  const $ = id => document.getElementById(id);
+  $('title').textContent = t.title; $('text').textContent = ok ? t.text : t.bad; $('how').textContent = t.how; $('get').textContent = t.get; $('get').href = store;
+  if (!ok) return;
+  $('code').textContent = code; $('open').textContent = t.open; $('open').href = link; $('copy').textContent = t.copy;
+  for (const id of ['code', 'open', 'copy']) $(id).hidden = false;
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText(code); $('copy').textContent = t.copied; } catch { getSelection().selectAllChildren($('code')); } };
+});
+</script>
+</head>
+<body>
+<main>
+<img src="icon.png" alt="" width="92" height="92">
+<h1 id="title">You've been challenged</h1>
+<p id="text">The same EKG strips for both of you. No account needed.</p>
+<div class="code" id="code" hidden></div>
+<a class="button main" id="open" hidden></a>
+<a class="button second" id="get" href="https://apps.apple.com/app/id6851740339">Get the app</a>
+<button class="button plain" id="copy" type="button" hidden></button>
+<p class="note" id="how">Don't have it yet? Get it from the App Store, then come back to this page and tap Open. Or type the code in the app, under I have a code.</p>
+</main>
+</body>
+</html>
